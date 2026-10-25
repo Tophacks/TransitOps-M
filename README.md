@@ -10,7 +10,27 @@ python -m transitops_m.api
 Open http://127.0.0.1:8765/
 
 API: GET /health, GET /api/state, POST /api/command.
-Commands: reset_sim (full simulation reset), tick (integer steps 1..100; booleans rejected), return, dock, dispatch, stop, clear, reset, add.
+Commands: reset_sim (full simulation reset), tick (integer steps 1..100; booleans rejected), return, dock, dispatch, stop, clear, reset, resume, add.
+
+## Fault recovery (simulation only)
+
+Use **Clear interlock → Reset fault → Resume service** after an in-service stop.
+Clear and reset never resume movement. Resume preserves the bus's position and
+unfinished station dwell, and rejects an active interlock, empty battery, or depot
+allocation. An interrupted return/docking operation requires a new depot request
+and mock docking/release; it cannot resume directly into service. This is state
+validation, not route-clearance or collision checking. Route separation is not
+implemented. Dispatch also rejects an empty battery without releasing its bay.
+
+The Python runtime still has no third-party dependencies. The parity test uses
+Node.js to execute the actual inline dashboard model against shared recovery
+fixtures and compare state, events and errors after each command. Without Node,
+that test is explicitly skipped; a skipped parity test is not parity validation.
+
+Optional UI check: with Playwright and its Chromium browser installed, start the
+API and run `node tests/check_recovery_ui.cjs`. This checks the actual recovery
+buttons in connected and browser-demo modes. Playwright is a development-only
+dependency; it is not required to run the simulator.
 
 **Safety:** SIMULATION ONLY. Docking is manually confirmed in software. No motor hardware, real emergency-stop circuitry, battery charger, or GPIO interface is implemented. This API must not be exposed to a public network or connected directly to actuators.
 

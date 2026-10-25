@@ -7,7 +7,7 @@ Reviewed `transitops_m/core.py`, `api.py`, `dashboard.html` and existing tests a
 | Priority | Finding | Evidence / reproduction | Proposed change |
 |---|---|---|---|
 | Resolved 2026-10-24 | Faulted dwell advanced in both implementations | Emergency stop during a dwell could still count down and emit `STATION_DEPARTURE`. | Python and browser now apply the state/interlock guard before dwell; a regression freezes dwell while faulted. Shared cross-runtime fixtures remain open. |
-| 1 | No explicit resume from HOLDING | Python stop → clear → reset → tick(10) leaves BUS-01 HOLDING; dispatch rejects it. Return/dock/dispatch is a workaround, but invokes an unrelated mock depot flow. | Add explicit operator resume, guarded by cleared interlock, battery and route availability. Keep reset itself non-moving. |
+| Resolved 2026-10-25 | No explicit resume from HOLDING | Clear/reset now keeps BUS-01 HOLDING until an explicit resume. | Resume checks state, interlock, battery and depot allocation, preserves dwell and rejects interrupted depot operations. Route clearance is still not modeled. Six shared scenarios compare the actual browser model with Python. |
 | 1 | No route occupancy or separation | Add BUS-02, dispatch it, tick once: both buses have distance 0.025. Depot reservation prevents double booking only in the bay. | Introduce route segments and occupancy/reservations before automatic multi-bus dispatch. Define stopped-leader and entry-conflict scenarios. |
 | Resolved 2026-10-24 | Station arrival was detected after crossing | An exact move to 0.20 previously delayed Station A arrival until the next tick. | Both implementations now use the same inclusive forward-crossing rule, clamp to the stop, and test exact arrivals plus loop wrap. Physical units remain undefined. |
 | 2 | Rendered geometry is disconnected from simulation | Renderer places BUS-01 on an ellipse, while SVG roadway is a rounded rectangle. It draws only BUS-01 despite API support for additional buses. Depot docking changes state but does not move the marker onto a depot route. | Use one route geometry definition for movement and rendering, and draw every bus. Keep mock docking visibly separate until depot geometry exists. |
@@ -15,9 +15,9 @@ Reviewed `transitops_m/core.py`, `api.py`, `dashboard.html` and existing tests a
 
 ## Recommended implementation order
 
-1. Establish Python/browser parity fixtures for station dwell, stop/clear/reset, bay reservation, battery depletion and loop wrap. Fix the faulted dwell discrepancy first.
-2. Define resume semantics and station arrival precisely before expanding fleet behavior.
-3. Add route segment occupancy, shared geometry and a two-bus conflict test.
+1. Extend the six Python/browser recovery fixtures when adding commands; current coverage is single-bus only.
+2. Add route occupancy and separation, including stopped-leader and entry-conflict tests, before claiming multi-bus coordination.
+3. Add shared route geometry and simulated depot movement; keep mock sensor confirmation distinct.
 4. Add reproducible experiments with explicit timestep, scenario metadata and metrics: trips completed, station dwell, blocked dispatches and recovery time. Existing battery values are synthetic; they are not a calibrated power model.
 5. Introduce a backend interface only when needed: simulation commands, observations, timestamps, acknowledgements and stale-data handling. A later hardware adapter must not treat a requested stop as sensor-confirmed docking.
 

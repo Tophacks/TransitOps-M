@@ -1,0 +1,27 @@
+[
+  {"name":"recovery during station dwell", "commands":[
+    {"command":"tick","steps":8}, {"command":"stop"},
+    {"command":"resume"}, {"command":"tick","steps":5},
+    {"command":"reset"}, {"command":"clear"}, {"command":"reset"},
+    {"command":"tick","steps":5}, {"command":"resume"},
+    {"command":"tick","steps":3}, {"command":"tick"}]},
+  {"name":"resume is not dispatch", "commands":[
+    {"command":"resume"}, {"command":"return"}, {"command":"dock"},
+    {"command":"resume"}, {"command":"dispatch"}, {"command":"tick"}]},
+  {"name":"interrupted depot request cannot resume service", "commands":[
+    {"command":"return"}, {"command":"stop"}, {"command":"clear"},
+    {"command":"reset"}, {"command":"resume"}, {"command":"stop"},
+    {"command":"clear"}, {"command":"reset"}, {"command":"resume"},
+    {"command":"return"}, {"command":"dock"}, {"command":"dispatch"},
+    {"command":"stop"}, {"command":"clear"}, {"command":"reset"},
+    {"command":"resume"}, {"command":"tick"}]},
+  {"name":"battery exhaustion blocks resume and release", "bus":{"battery":0.05},
+   "commands":[{"command":"tick"}, {"command":"resume"},
+    {"command":"return"}, {"command":"dock"}, {"command":"dispatch"}]},
+  {"name":"loop and event history", "commands":[
+    {"command":"tick","steps":100}, {"command":"tick","steps":100},
+    {"command":"tick","steps":100}, {"command":"reset_sim"},
+    {"command":"tick","steps":100}]},
+  {"name":"interlocked holding bus", "bus":{"state":"HOLDING"},
+   "interlock_fault":true, "commands":[{"command":"resume"}]}
+]

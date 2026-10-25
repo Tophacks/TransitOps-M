@@ -23,6 +23,7 @@ class Bus:
     bay: Optional[str] = None
     trips: int = 0
     dwell_remaining: int = 0
+    interrupted_state: Optional[State] = None
 
 @dataclass
 class Bay:
@@ -80,17 +81,22 @@ class Dispatcher:
         bus = self._bus(identifier)
         if bus.state not in (State.PARKED, State.READY): raise ValueError("Vehicle is not parked or ready")
         if self.interlock_fault: raise ValueError("Depot interlock active")
+        if bus.battery <= 0: raise ValueError("Vehicle battery is empty")
         if bus.bay:
             bay = self.bays[bus.bay]
             if bay.occupied_by != identifier: raise ValueError("Bay occupancy mismatch")
             bay.occupied_by = None
         bus.bay, bus.state, bus.station = None, State.IN_SERVICE, None; bus.dwell_remaining = 0
+        bus.interrupted_state = None
         self._event("VEHICLE_RELEASED", identifier)
 
     def emergency_stop(self, reason="operator"):
         self.interlock_fault = True
         for bus in self.buses.values():
-            if bus.state in (State.IN_SERVICE, State.HOLDING, State.RETURNING, State.DOCKING): bus.state = State.FAULT
+            if bus.state in (State.IN_SERVICE, State.HOLDING, State.RETURNING, State.DOCKING):
+                if bus.interrupted_state is None:
+                    bus.interrupted_state = bus.state
+                bus.state = State.FAULT
         for bay in self.bays.values(): bay.reserved_for = None
         self._event("EMERGENCY_STOP", reason=reason)
 
@@ -100,6 +106,24 @@ class Dispatcher:
         bus = self._bus(identifier)
         if bus.state != State.FAULT or self.interlock_fault: raise ValueError("Reset requires fault state and cleared interlock")
         bus.state = State.HOLDING; self._event("BUS_RESET_TO_HOLD", identifier)
+
+    def resume(self, identifier):
+        """Explicit simulation-only recovery; clearing/resetting never starts motion."""
+        bus = self._bus(identifier)
+        if bus.state != State.HOLDING:
+            raise ValueError("Resume requires holding state")
+        if self.interlock_fault:
+            raise ValueError("Resume requires cleared interlock")
+        if bus.battery <= 0:
+            raise ValueError("Vehicle battery is empty")
+        if bus.bay or any(b.occupied_by == identifier or b.reserved_for == identifier
+                          for b in self.bays.values()):
+            raise ValueError("Resume requires no depot allocation")
+        if bus.interrupted_state in (State.RETURNING, State.DOCKING):
+            raise ValueError("Interrupted depot operation requires a new depot request")
+        bus.state = State.IN_SERVICE
+        bus.interrupted_state = None
+        self._event("SERVICE_RESUMED", identifier)
 
     @staticmethod
     def _crossed(previous, current, position):

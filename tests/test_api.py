@@ -93,6 +93,20 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(state['tick'], 0)
         self.assertEqual(state['buses']['BUS-01']['state'], 'IN_SERVICE')
 
+    def test_resume_requires_explicit_recovery_and_preserves_station_dwell(self):
+        self.request({'command': 'tick', 'steps': 8})
+        self.request({'command': 'stop'})
+        self.assertEqual(self.request({'command': 'resume'})[0], 400)
+        for command in ('clear', 'reset', 'tick'):
+            self.assertEqual(self.request({'command': command})[0], 200)
+        held = self.request(method='GET', path='/api/state')[1]['buses']['BUS-01']
+        self.assertEqual((held['state'], held['distance'], held['dwell_remaining']),
+                         ('HOLDING', .2, 3))
+        status, state = self.request({'command': 'resume'})
+        self.assertEqual(status, 200)
+        self.assertEqual(state['buses']['BUS-01']['state'], 'IN_SERVICE')
+        self.assertEqual(state['events'][-1]['type'], 'SERVICE_RESUMED')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -52,6 +52,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif command == "stop": engine.emergency_stop()
                 elif command == "clear": engine.clear_interlock()
                 elif command == "reset": engine.reset_bus(identifier)
+                elif command == "resume": engine.resume(identifier)
                 elif command == "add": engine.add_bus(identifier)
                 else: raise ValueError("Unknown command")
                 snapshot = engine.snapshot()

@@ -1,5 +1,33 @@
 # Development log
 
+## 2026-10-25 — Explicit recovery and executable parity
+
+- Added simulation-only `resume` to the dispatcher, HTTP API and dashboard.
+  Clear/reset remains non-moving; resume preserves position and unfinished dwell.
+- Reject resume for empty batteries, active interlocks, depot allocation or an
+  interrupted depot operation. Repeated stop/reset cannot erase depot history.
+- Reject empty-battery dispatch before changing bay occupancy.
+- Added six shared single-bus scenarios executing the dashboard's actual inline
+  JavaScript in Node and comparing state, events and errors with Python after
+  every command. This also aligned global-event bus IDs, mock sensor labels and
+  layout metadata between the two implementations.
+- Validation: all 22 tests passed, including actual threaded HTTP recovery and
+  executed parity coverage (Node installed; no parity skip). No physical testing.
+- Added an optional Playwright button-flow check, but it was not executed:
+  Chromium was missing and the browser download returned invalid archives.
+  JavaScript model parity is verified; rendered UI interaction remains unverified.
+- Research: [SUMO vehicle commands](https://sumo.dlr.de/docs/TraCI/Change_Vehicle_State.html)
+  distinguish stop/resume from routing. Keep recovery separate from route changes;
+  no SUMO backend was added. [SUMO 1.28.0](https://newsroom.eclipse.org/news/community-news/eclipse-sumo-1280-now-available)
+  was released October 8, before this run; it is not today's new deployment news.
+- Physical decision: [FALLER 161675](https://www.faller.de/en/car-system/road-construction-accessories/875/stop-section)
+  is a 22 V DC, 160 mA actuator; the software resume command does not validate a
+  GPIO driver, de-energized stop behavior, detection or charging.
+- Remaining risks: no route separation, calibrated motion/energy model or
+  geometric depot travel. Public site remains an information page, not the API.
+- Next milestone: route occupancy/separation and conflict tests, tracked in
+  [BACKLOG.md](BACKLOG.md). Hardware remains not purchase-ready.
+
 ## 2026-10-24 — State-machine and route-boundary correction
 
 ### Implemented
